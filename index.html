@@ -4,34 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Video downloader</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light; --bg: #eef1f8; --card: #fff; --ink: #14183a; --accent: #2b4bf2; --on-accent: #fff; --error: #b3261e; }
+  :root { color-scheme: light; --bg: #e6eee5; --card: #fbfdf9; --field: #eef3ec; --ink: #23382f; --soft: #53675c; --focus: #2f6b55; --error: #a3362a; }
   @media (prefers-color-scheme: dark) {
-    :root { color-scheme: dark; --bg: #10132a; --card: #1a1e3d; --ink: #e9ecfa; --accent: #8fa0ff; --on-accent: #10132a; --error: #ffaaa2; }
+    :root { color-scheme: dark; --bg: #17201c; --card: #212d27; --field: #18231e; --ink: #eaf1e9; --soft: #b2c2b7; --focus: #9bd3b8; --error: #ffb0a3; }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-content: center; padding: 24px; background: var(--bg); color: var(--ink); font: 17px/1.5 "Bricolage Grotesque", system-ui, sans-serif; }
-  main { width: min(640px, calc(100vw - 48px)); }
-  h1 { font-size: clamp(2.2rem, 8vw, 3.6rem); line-height: 1.05; margin: 0 0 12px; }
-  form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; padding: 8px; background: var(--card); border: 2px solid var(--ink); border-radius: 14px; }
-  input { flex: 1 1 240px; min-width: 0; padding: 14px; border: 0; background: transparent; color: var(--ink); font: inherit; }
-  button { flex: 1 0 auto; padding: 14px 22px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; cursor: pointer; }
-  button:disabled { opacity: .6; cursor: wait; }
-  input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  #status { min-height: 1.5em; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: var(--bg); color: var(--ink); font: 18px/1.6 Nunito, ui-rounded, system-ui, sans-serif; }
+  main { width: 100%; max-width: 520px; text-align: center; }
+  h1 { font-size: clamp(1.9rem, 7vw, 2.6rem); font-weight: 800; line-height: 1.2; margin: 0 0 12px; }
+  p, footer { color: var(--soft); }
+  form { margin-top: 28px; padding: 16px; background: var(--card); border-radius: 36px; }
+  input, button { width: 100%; font: inherit; border-radius: 999px; padding: 14px 20px; }
+  input { border: 0; background: var(--field); color: var(--ink); text-align: center; }
+  button { margin-top: 12px; border: 0; background: #f6b98b; color: #3d2413; font-weight: 800; cursor: pointer; }
+  button:disabled { opacity: .65; cursor: wait; }
+  input:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  #status { min-height: 1.6em; }
   #status.error { color: var(--error); }
+  footer { font-size: .85rem; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Paste a link, keep the video.</h1>
-  <p>Works with Twitter/X, Instagram and Reddit posts.</p>
+  <h1>Found a video you want to keep?</h1>
+  <p>Paste the link to an X, Instagram or Reddit post and we’ll fetch it for you.</p>
   <form>
-    <input type="url" aria-label="Video link" placeholder="https://x.com/…/status/…" required>
+    <input type="url" aria-label="Video link" placeholder="Paste your link here" required>
     <button>Download video</button>
   </form>
   <p id="status" role="status"></p>
+  <footer>No sign-up. Your video is removed from our server after it’s sent to you.</footer>
 </main>
 <script>
 const form = document.querySelector('form');
@@ -47,8 +51,8 @@ function show(message, isError = false) {
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   button.disabled = true;
-  button.textContent = 'Downloading…';
-  show('Fetching the video. Long clips can take a minute.');
+  button.textContent = 'Fetching…';
+  show('Hang tight. Longer clips can take a minute.');
   try {
     const res = await fetch('/download', {
       method: 'POST',
@@ -61,9 +65,9 @@ form.addEventListener('submit', async (e) => {
     a.download = res.headers.get('Content-Disposition')?.match(/filename="(.+)"/)?.[1] || 'video.mp4';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    show('Video downloaded. Check your downloads folder.');
+    show('All yours! Check your downloads folder.');
   } catch (err) {
-    show(err instanceof TypeError ? "Can't reach the server. Is it still running?" : err.message, true);
+    show(err instanceof TypeError ? 'We can’t reach the server right now. Give it a minute and try again.' : err.message, true);
   } finally {
     button.disabled = false;
     button.textContent = 'Download video';
